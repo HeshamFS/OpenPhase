@@ -25,6 +25,7 @@
  */
 
 #include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
 #include "Settings.h"
 #include "RunTimeControl.h"
 #include "BoundaryConditions.h"
@@ -49,6 +50,7 @@
 #include "FluidDynamics/FlowSolverLBM.h"
 #include "EquilibriumPartitionDiffusionBinary.h"
 #include "Tools/TimeInfo.h"
+#include "Tools/MicrostructureAnalysis.h"
 
 namespace py = pybind11;
 
@@ -352,4 +354,405 @@ PYBIND11_MODULE(OpenPhase, m) {
             if (i >= gp.size()) throw py::index_error();
             gp[i] = g;
         });
+
+    // =========================================================================
+    // Microstructure Analysis Suite Bindings
+    // =========================================================================
+    py::class_<openphase::dVector3>(m, "dVector3")
+        .def(py::init<>())
+        .def(py::init([](double x, double y, double z) { return openphase::dVector3{x, y, z}; }))
+        .def("__getitem__", [](const openphase::dVector3& v, size_t i) {
+            if (i >= 3) throw py::index_error();
+            return v[i];
+        })
+        .def("__setitem__", [](openphase::dVector3& v, size_t i, double val) {
+            if (i >= 3) throw py::index_error();
+            v[i] = val;
+        })
+        .def("abs", &openphase::dVector3::abs)
+        .def("to_list", [](const openphase::dVector3& v) { return std::vector<double>{v[0], v[1], v[2]}; });
+
+    py::class_<openphase::Quaternion>(m, "Quaternion")
+        .def(py::init<>())
+        .def("set", static_cast<void (openphase::Quaternion::*)(const double, const double, const double, const double)>(&openphase::Quaternion::set))
+        .def("set_axis_angle", static_cast<void (openphase::Quaternion::*)(openphase::dVector3, const double)>(&openphase::Quaternion::set))
+        .def("normalize", &openphase::Quaternion::normalize, py::return_value_policy::reference_internal)
+        .def("to_list", &openphase::Quaternion::get_vector);
+
+    py::enum_<openphase::LatticeSystems>(m, "LatticeSystems")
+        .value("Cubic",        openphase::LatticeSystems::Cubic)
+        .value("Hexagonal",    openphase::LatticeSystems::Hexagonal)
+        .value("Tetragonal",   openphase::LatticeSystems::Tetragonal)
+        .value("Trigonal",     openphase::LatticeSystems::Trigonal)
+        .value("Orthorhombic", openphase::LatticeSystems::Orthorhombic)
+        .value("Monoclinic",   openphase::LatticeSystems::Monoclinic)
+        .value("Triclinic",    openphase::LatticeSystems::Triclinic)
+        .export_values();
+
+    py::enum_<openphase::ZinggShapeClass>(m, "ZinggShapeClass")
+        .value("Equiaxed", openphase::ZinggShapeClass::Equiaxed)
+        .value("Prolate",  openphase::ZinggShapeClass::Prolate)
+        .value("Oblate",   openphase::ZinggShapeClass::Oblate)
+        .value("Bladed",   openphase::ZinggShapeClass::Bladed);
+
+    py::class_<openphase::DistributionStats>(m, "DistributionStats")
+        .def_readonly("Count",          &openphase::DistributionStats::Count)
+        .def_readonly("Mean",           &openphase::DistributionStats::Mean)
+        .def_readonly("WeightedMean",   &openphase::DistributionStats::WeightedMean)
+        .def_readonly("GeometricMean",  &openphase::DistributionStats::GeometricMean)
+        .def_readonly("StdDev",         &openphase::DistributionStats::StdDev)
+        .def_readonly("Variance",       &openphase::DistributionStats::Variance)
+        .def_readonly("CoeffOfVar",     &openphase::DistributionStats::CoeffOfVar)
+        .def_readonly("Skewness",       &openphase::DistributionStats::Skewness)
+        .def_readonly("ExcessKurtosis", &openphase::DistributionStats::ExcessKurtosis)
+        .def_readonly("Min",            &openphase::DistributionStats::Min)
+        .def_readonly("Max",            &openphase::DistributionStats::Max)
+        .def_readonly("D10",            &openphase::DistributionStats::D10)
+        .def_readonly("D50",            &openphase::DistributionStats::D50)
+        .def_readonly("D90",            &openphase::DistributionStats::D90)
+        .def_readonly("Span",           &openphase::DistributionStats::Span);
+
+    py::class_<openphase::DistributionFit>(m, "DistributionFit")
+        .def_readonly("LogNormalMu",      &openphase::DistributionFit::LogNormalMu)
+        .def_readonly("LogNormalSigma",   &openphase::DistributionFit::LogNormalSigma)
+        .def_readonly("LogNormalKS",      &openphase::DistributionFit::LogNormalKS)
+        .def_readonly("HillertKS",        &openphase::DistributionFit::HillertKS)
+        .def_readonly("LSWKS",            &openphase::DistributionFit::LSWKS)
+        .def_readonly("MaxOverMean",      &openphase::DistributionFit::MaxOverMean)
+        .def_readonly("AbnormalFraction", &openphase::DistributionFit::AbnormalFraction);
+
+    py::class_<openphase::GrainMorphologyRecord>(m, "GrainMorphologyRecord")
+        .def_readonly("GrainID",        &openphase::GrainMorphologyRecord::GrainID)
+        .def_readonly("PhaseIndex",     &openphase::GrainMorphologyRecord::PhaseIndex)
+        .def_readonly("Volume",         &openphase::GrainMorphologyRecord::Volume)
+        .def_readonly("SurfaceArea",    &openphase::GrainMorphologyRecord::SurfaceArea)
+        .def_readonly("EquivRadius",    &openphase::GrainMorphologyRecord::EquivRadius)
+        .def_readonly("EquivDiameter",  &openphase::GrainMorphologyRecord::EquivDiameter)
+        .def_readonly("Centroid",       &openphase::GrainMorphologyRecord::Centroid)
+        .def_readonly("SemiAxes",       &openphase::GrainMorphologyRecord::SemiAxes)
+        .def_readonly("AspectRatioAC",  &openphase::GrainMorphologyRecord::AspectRatioAC)
+        .def_readonly("Sphericity",     &openphase::GrainMorphologyRecord::Sphericity)
+        .def_readonly("ShapeClass",     &openphase::GrainMorphologyRecord::ShapeClass);
+
+    py::class_<openphase::LinearInterceptStats>(m, "LinearInterceptStats")
+        .def_readonly("MLI_X",           &openphase::LinearInterceptStats::MLI_X)
+        .def_readonly("MLI_Y",           &openphase::LinearInterceptStats::MLI_Y)
+        .def_readonly("MLI_Z",           &openphase::LinearInterceptStats::MLI_Z)
+        .def_readonly("MLI_Mean",        &openphase::LinearInterceptStats::MLI_Mean)
+        .def_readonly("AnisotropyRatio", &openphase::LinearInterceptStats::AnisotropyRatio)
+        .def_readonly("ASTMGrainSizeG",  &openphase::LinearInterceptStats::ASTMGrainSizeG);
+
+    py::class_<openphase::MorphologySummary>(m, "MorphologySummary")
+        .def_readonly("ActiveDimensions",         &openphase::MorphologySummary::ActiveDimensions)
+        .def_readonly("TotalActiveGrains",        &openphase::MorphologySummary::TotalActiveGrains)
+        .def_readonly("PhaseVolumeFractions",     &openphase::MorphologySummary::PhaseVolumeFractions)
+        .def_readonly("TotalSpecificSurfaceArea", &openphase::MorphologySummary::TotalSpecificSurfaceArea)
+        .def_readonly("Grains",                   &openphase::MorphologySummary::Grains)
+        .def_readonly("DiameterStats",            &openphase::MorphologySummary::DiameterStats)
+        .def_readonly("VolumeStats",              &openphase::MorphologySummary::VolumeStats)
+        .def_readonly("AspectRatioStats",         &openphase::MorphologySummary::AspectRatioStats)
+        .def_readonly("SphericityStats",          &openphase::MorphologySummary::SphericityStats)
+        .def_readonly("SizeFit",                  &openphase::MorphologySummary::SizeFit)
+        .def_readonly("Intercepts",               &openphase::MorphologySummary::Intercepts);
+
+    py::class_<openphase::BoundarySegment>(m, "BoundarySegment")
+        .def_readonly("GrainA",            &openphase::BoundarySegment::GrainA)
+        .def_readonly("GrainB",            &openphase::BoundarySegment::GrainB)
+        .def_readonly("Area",              &openphase::BoundarySegment::Area)
+        .def_readonly("DisorientationDeg", &openphase::BoundarySegment::DisorientationDeg)
+        .def_readonly("CSLSigma",          &openphase::BoundarySegment::CSLSigma)
+        .def_readonly("TiltAngleDeg",      &openphase::BoundarySegment::TiltAngleDeg);
+
+    py::class_<openphase::TopologicalLaws>(m, "TopologicalLaws")
+        .def_readonly("MeanCoordination", &openphase::TopologicalLaws::MeanCoordination)
+        .def_readonly("VarCoordination",  &openphase::TopologicalLaws::VarCoordination)
+        .def_readonly("AboavWeaireA",     &openphase::TopologicalLaws::AboavWeaireA)
+        .def_readonly("LewisSlope",       &openphase::TopologicalLaws::LewisSlope);
+
+    py::class_<openphase::TopologySummary>(m, "TopologySummary")
+        .def_readonly("NumBoundaries",               &openphase::TopologySummary::NumBoundaries)
+        .def_readonly("NumTripleJunctions",          &openphase::TopologySummary::NumTripleJunctions)
+        .def_readonly("NumQuadPoints",               &openphase::TopologySummary::NumQuadPoints)
+        .def_readonly("TripleJunctionLengthDensity", &openphase::TopologySummary::TripleJunctionLengthDensity)
+        .def_readonly("MeanDihedralAngleDeg",        &openphase::TopologySummary::MeanDihedralAngleDeg)
+        .def_readonly("Boundaries",                  &openphase::TopologySummary::Boundaries)
+        .def_readonly("CoordinationStats",           &openphase::TopologySummary::CoordinationStats)
+        .def_readonly("Laws",                        &openphase::TopologySummary::Laws);
+
+    py::class_<openphase::DisorientationResult>(m, "DisorientationResult")
+        .def_readonly("AngleRad", &openphase::DisorientationResult::AngleRad)
+        .def_readonly("AngleDeg", &openphase::DisorientationResult::AngleDeg)
+        .def_readonly("AxisFZ",   &openphase::DisorientationResult::AxisFZ);
+
+    py::class_<openphase::CSLMatch>(m, "CSLMatch")
+        .def_readonly("Sigma",         &openphase::CSLMatch::Sigma)
+        .def_readonly("DeviationDeg",  &openphase::CSLMatch::DeviationDeg)
+        .def_readonly("MaxAllowedDeg", &openphase::CSLMatch::MaxAllowedDeg)
+        .def_readonly("Label",         &openphase::CSLMatch::Label);
+
+    py::class_<openphase::ODFData>(m, "ODFData")
+        .def_readonly("TextureIndexJ",      &openphase::ODFData::TextureIndexJ)
+        .def_readonly("OrientationEntropy", &openphase::ODFData::OrientationEntropy)
+        .def_readonly("MaxODF",             &openphase::ODFData::MaxODF);
+
+    py::class_<openphase::GBCD5DBin>(m, "GBCD5DBin")
+        .def_readonly("Phi1Deg",      &openphase::GBCD5DBin::Phi1Deg)
+        .def_readonly("PhiDeg",       &openphase::GBCD5DBin::PhiDeg)
+        .def_readonly("Phi2Deg",      &openphase::GBCD5DBin::Phi2Deg)
+        .def_readonly("PolarDeg",     &openphase::GBCD5DBin::PolarDeg)
+        .def_readonly("AzimuthDeg",   &openphase::GBCD5DBin::AzimuthDeg)
+        .def_readonly("AreaFraction", &openphase::GBCD5DBin::AreaFraction)
+        .def_readonly("MRD",          &openphase::GBCD5DBin::MRD);
+
+    py::class_<openphase::GBCD5DData>(m, "GBCD5DData")
+        .def_readonly("Available",         &openphase::GBCD5DData::Available)
+        .def_readonly("TotalNonEmptyBins", &openphase::GBCD5DData::TotalNonEmptyBins)
+        .def_readonly("MaxMRD",            &openphase::GBCD5DData::MaxMRD)
+        .def_readonly("AnisotropyIndex",   &openphase::GBCD5DData::AnisotropyIndex)
+        .def_readonly("TopPeaks",          &openphase::GBCD5DData::TopPeaks);
+
+    py::class_<openphase::HerringEnergyClass>(m, "HerringEnergyClass")
+        .def_readonly("ClassName",      &openphase::HerringEnergyClass::ClassName)
+        .def_readonly("RelativeEnergy", &openphase::HerringEnergyClass::RelativeEnergy)
+        .def_readonly("StdError",       &openphase::HerringEnergyClass::StdError)
+        .def_readonly("SampleCount",    &openphase::HerringEnergyClass::SampleCount);
+
+    py::class_<openphase::HerringInversionResult>(m, "HerringInversionResult")
+        .def_readonly("Available",        &openphase::HerringInversionResult::Available)
+        .def_readonly("NumJunctionsUsed", &openphase::HerringInversionResult::NumJunctionsUsed)
+        .def_readonly("ResidualRMS",      &openphase::HerringInversionResult::ResidualRMS)
+        .def_readonly("RelativeEnergies", &openphase::HerringInversionResult::RelativeEnergies);
+
+    py::class_<openphase::CrystallographySummary>(m, "CrystallographySummary")
+        .def_readonly("LAGBAreaFrac",          &openphase::CrystallographySummary::LAGBAreaFrac)
+        .def_readonly("HAGBAreaFrac",          &openphase::CrystallographySummary::HAGBAreaFrac)
+        .def_readonly("TotalCSLAreaFrac",      &openphase::CrystallographySummary::TotalCSLAreaFrac)
+        .def_readonly("Sigma3AreaFrac",        &openphase::CrystallographySummary::Sigma3AreaFrac)
+        .def_readonly("MeanDisorientationDeg", &openphase::CrystallographySummary::MeanDisorientationDeg)
+        .def_readonly("MackenzieKS",           &openphase::CrystallographySummary::MackenzieKS)
+        .def_readonly("ODF",                   &openphase::CrystallographySummary::ODF)
+        .def_readonly("SchmidStats",           &openphase::CrystallographySummary::SchmidStats)
+        .def_readonly("GBCD5D",                &openphase::CrystallographySummary::GBCD5D)
+        .def_readonly("HerringInversion",      &openphase::CrystallographySummary::HerringInversion);
+
+    py::class_<openphase::MinkowskiFunctionals>(m, "MinkowskiFunctionals")
+        .def_readonly("PhaseIndex",          &openphase::MinkowskiFunctionals::PhaseIndex)
+        .def_readonly("W0_Volume",           &openphase::MinkowskiFunctionals::W0_Volume)
+        .def_readonly("W1_SurfaceArea",      &openphase::MinkowskiFunctionals::W1_SurfaceArea)
+        .def_readonly("W2_IntMeanCurv",      &openphase::MinkowskiFunctionals::W2_IntMeanCurv)
+        .def_readonly("W3_EulerChar",        &openphase::MinkowskiFunctionals::W3_EulerChar)
+        .def_readonly("SpecificSurfaceArea", &openphase::MinkowskiFunctionals::SpecificSurfaceArea)
+        .def_readonly("Genus",               &openphase::MinkowskiFunctionals::Genus);
+
+    py::class_<openphase::FabricTensor>(m, "FabricTensor")
+        .def_readonly("EigenValues",     &openphase::FabricTensor::EigenValues)
+        .def_readonly("PrincipalDir",    &openphase::FabricTensor::PrincipalDir)
+        .def_readonly("AnisotropyIndex", &openphase::FabricTensor::AnisotropyIndex);
+
+    py::class_<openphase::MeshCurvatureStats>(m, "MeshCurvatureStats")
+        .def_readonly("Available",                 &openphase::MeshCurvatureStats::Available)
+        .def_readonly("NumVertices",               &openphase::MeshCurvatureStats::NumVertices)
+        .def_readonly("NumTriangles",              &openphase::MeshCurvatureStats::NumTriangles)
+        .def_readonly("MeshArea",                  &openphase::MeshCurvatureStats::MeshArea)
+        .def_readonly("MeshVolume",                &openphase::MeshCurvatureStats::MeshVolume)
+        .def_readonly("MeanCurvatureIntegral",     &openphase::MeshCurvatureStats::MeanCurvatureIntegral)
+        .def_readonly("GaussianCurvatureIntegral", &openphase::MeshCurvatureStats::GaussianCurvatureIntegral)
+        .def_readonly("EulerCharMesh",             &openphase::MeshCurvatureStats::EulerCharMesh);
+
+    py::class_<openphase::MacPhersonSrolovitzStats>(m, "MacPhersonSrolovitzStats")
+        .def_readonly("Available",                &openphase::MacPhersonSrolovitzStats::Available)
+        .def_readonly("MeanWidthAverage",         &openphase::MacPhersonSrolovitzStats::MeanWidthAverage)
+        .def_readonly("EffectiveReducedMobility", &openphase::MacPhersonSrolovitzStats::EffectiveReducedMobility)
+        .def_readonly("CorrelationR2",            &openphase::MacPhersonSrolovitzStats::CorrelationR2);
+
+    py::class_<openphase::InterfaceGeometrySummary>(m, "InterfaceGeometrySummary")
+        .def_readonly("PhaseMinkowski",       &openphase::InterfaceGeometrySummary::PhaseMinkowski)
+        .def_readonly("InterfaceFabric",      &openphase::InterfaceGeometrySummary::InterfaceFabric)
+        .def_readonly("SmoothedMeshStats",    &openphase::InterfaceGeometrySummary::SmoothedMeshStats)
+        .def_readonly("MacPhersonSrolovitz",  &openphase::InterfaceGeometrySummary::MacPhersonSrolovitz);
+
+    py::class_<openphase::SpatialCorrelationData>(m, "SpatialCorrelationData")
+        .def_readonly("PhaseA",            &openphase::SpatialCorrelationData::PhaseA)
+        .def_readonly("PhaseB",            &openphase::SpatialCorrelationData::PhaseB)
+        .def_readonly("Radius",            &openphase::SpatialCorrelationData::Radius)
+        .def_readonly("S2_Radial",         &openphase::SpatialCorrelationData::S2_Radial)
+        .def_readonly("Covariance",        &openphase::SpatialCorrelationData::Covariance)
+        .def_readonly("CorrelationLength", &openphase::SpatialCorrelationData::CorrelationLength);
+
+    py::class_<openphase::StructureFactorData>(m, "StructureFactorData")
+        .def_readonly("PhaseIndex",           &openphase::StructureFactorData::PhaseIndex)
+        .def_readonly("Wavenumber",           &openphase::StructureFactorData::Wavenumber)
+        .def_readonly("Sk_Radial",            &openphase::StructureFactorData::Sk_Radial)
+        .def_readonly("PeakWavenumber",       &openphase::StructureFactorData::PeakWavenumber)
+        .def_readonly("FirstMomentK1",        &openphase::StructureFactorData::FirstMomentK1)
+        .def_readonly("CharacteristicLength", &openphase::StructureFactorData::CharacteristicLength)
+        .def_readonly("PorodSlope",           &openphase::StructureFactorData::PorodSlope);
+
+    py::class_<openphase::MedialAxisSummary>(m, "MedialAxisSummary")
+        .def_readonly("Available",              &openphase::MedialAxisSummary::Available)
+        .def_readonly("PhaseIndex",             &openphase::MedialAxisSummary::PhaseIndex)
+        .def_readonly("NumSkeletonVoxels",      &openphase::MedialAxisSummary::NumSkeletonVoxels)
+        .def_readonly("NumEndpoints",           &openphase::MedialAxisSummary::NumEndpoints)
+        .def_readonly("NumJunctions",           &openphase::MedialAxisSummary::NumJunctions)
+        .def_readonly("NumEdges",               &openphase::MedialAxisSummary::NumEdges)
+        .def_readonly("TotalSkeletonLength",    &openphase::MedialAxisSummary::TotalSkeletonLength)
+        .def_readonly("SpecificSkeletonLength", &openphase::MedialAxisSummary::SpecificSkeletonLength)
+        .def_readonly("MeanCoordination",       &openphase::MedialAxisSummary::MeanCoordination)
+        .def_readonly("BodyRadiusStats",        &openphase::MedialAxisSummary::BodyRadiusStats)
+        .def_readonly("ThroatRadiusStats",      &openphase::MedialAxisSummary::ThroatRadiusStats);
+
+    py::class_<openphase::SpatialStatisticsSummary>(m, "SpatialStatisticsSummary")
+        .def_readonly("Correlations",     &openphase::SpatialStatisticsSummary::Correlations)
+        .def_readonly("StructureFactors", &openphase::SpatialStatisticsSummary::StructureFactors)
+        .def_readonly("MedialAxes",       &openphase::SpatialStatisticsSummary::MedialAxes);
+
+    py::class_<openphase::EffectiveConductivityResult>(m, "EffectiveConductivityResult")
+        .def_readonly("Available",            &openphase::EffectiveConductivityResult::Available)
+        .def_readonly("IsotropicAverage",     &openphase::EffectiveConductivityResult::IsotropicAverage)
+        .def_readonly("AnisotropyRatio",      &openphase::EffectiveConductivityResult::AnisotropyRatio)
+        .def_readonly("WienerLower",          &openphase::EffectiveConductivityResult::WienerLower)
+        .def_readonly("WienerUpper",          &openphase::EffectiveConductivityResult::WienerUpper)
+        .def_readonly("HashinShtrikmanLower", &openphase::EffectiveConductivityResult::HashinShtrikmanLower)
+        .def_readonly("HashinShtrikmanUpper", &openphase::EffectiveConductivityResult::HashinShtrikmanUpper)
+        .def_readonly("Iterations",           &openphase::EffectiveConductivityResult::Iterations)
+        .def_readonly("BoundsSatisfied",      &openphase::EffectiveConductivityResult::BoundsSatisfied);
+
+    py::class_<openphase::EffectiveElasticityResult>(m, "EffectiveElasticityResult")
+        .def_readonly("Available",       &openphase::EffectiveElasticityResult::Available)
+        .def_readonly("BulkModulus",     &openphase::EffectiveElasticityResult::BulkModulus)
+        .def_readonly("ShearModulus",    &openphase::EffectiveElasticityResult::ShearModulus)
+        .def_readonly("YoungsModulus",   &openphase::EffectiveElasticityResult::YoungsModulus)
+        .def_readonly("PoissonsRatio",   &openphase::EffectiveElasticityResult::PoissonsRatio)
+        .def_readonly("ZenerAnisotropy", &openphase::EffectiveElasticityResult::ZenerAnisotropy)
+        .def_readonly("VoigtBulk",       &openphase::EffectiveElasticityResult::VoigtBulk)
+        .def_readonly("ReussBulk",       &openphase::EffectiveElasticityResult::ReussBulk)
+        .def_readonly("VoigtShear",      &openphase::EffectiveElasticityResult::VoigtShear)
+        .def_readonly("ReussShear",      &openphase::EffectiveElasticityResult::ReussShear)
+        .def_readonly("HSBulkLower",     &openphase::EffectiveElasticityResult::HSBulkLower)
+        .def_readonly("HSBulkUpper",     &openphase::EffectiveElasticityResult::HSBulkUpper)
+        .def_readonly("HSShearLower",    &openphase::EffectiveElasticityResult::HSShearLower)
+        .def_readonly("HSShearUpper",    &openphase::EffectiveElasticityResult::HSShearUpper)
+        .def_readonly("Iterations",      &openphase::EffectiveElasticityResult::Iterations)
+        .def_readonly("BoundsSatisfied", &openphase::EffectiveElasticityResult::BoundsSatisfied);
+
+    py::class_<openphase::HomogenizationSummary>(m, "HomogenizationSummary")
+        .def_readonly("HasConductivity", &openphase::HomogenizationSummary::HasConductivity)
+        .def_readonly("HasElasticity",   &openphase::HomogenizationSummary::HasElasticity)
+        .def_readonly("Conductivity",    &openphase::HomogenizationSummary::Conductivity)
+        .def_readonly("Elasticity",      &openphase::HomogenizationSummary::Elasticity);
+
+    py::class_<openphase::KineticsFit>(m, "KineticsFit")
+        .def_readonly("Valid",           &openphase::KineticsFit::Valid)
+        .def_readonly("GrowthExponentN", &openphase::KineticsFit::GrowthExponentN)
+        .def_readonly("GrowthRateK",     &openphase::KineticsFit::GrowthRateK)
+        .def_readonly("GrowthFitR2",     &openphase::KineticsFit::GrowthFitR2)
+        .def_readonly("AvramiValid",     &openphase::KineticsFit::AvramiValid)
+        .def_readonly("AvramiExponentN", &openphase::KineticsFit::AvramiExponentN)
+        .def_readonly("AvramiRateK",     &openphase::KineticsFit::AvramiRateK);
+
+    py::class_<openphase::TrackingSummary>(m, "TrackingSummary")
+        .def_readonly("TotalBirths", &openphase::TrackingSummary::TotalBirths)
+        .def_readonly("TotalDeaths", &openphase::TrackingSummary::TotalDeaths)
+        .def_readonly("Kinetics",    &openphase::TrackingSummary::Kinetics);
+
+    py::class_<openphase::MicrostructureConfig>(m, "MicrostructureConfig")
+        .def(py::init<>())
+        .def_readwrite("EnableMorphology",      &openphase::MicrostructureConfig::EnableMorphology)
+        .def_readwrite("EnableTopology",        &openphase::MicrostructureConfig::EnableTopology)
+        .def_readwrite("EnableCrystallography", &openphase::MicrostructureConfig::EnableCrystallography)
+        .def_readwrite("EnableInterfaceGeom",   &openphase::MicrostructureConfig::EnableInterfaceGeom)
+        .def_readwrite("EnableSpatialStats",    &openphase::MicrostructureConfig::EnableSpatialStats)
+        .def_readwrite("EnableTracking",        &openphase::MicrostructureConfig::EnableTracking)
+        .def_readwrite("EnableCoupledFields",       &openphase::MicrostructureConfig::EnableCoupledFields)
+        .def_readwrite("EnableHomogenization",      &openphase::MicrostructureConfig::EnableHomogenization)
+        .def_readwrite("EnableMacPhersonSrolovitz", &openphase::MicrostructureConfig::EnableMacPhersonSrolovitz)
+        .def_readwrite("EnableSubVoxelRefinement",  &openphase::MicrostructureConfig::EnableSubVoxelRefinement)
+        .def_readwrite("EnableMedialAxis",          &openphase::MicrostructureConfig::EnableMedialAxis)
+        .def_readwrite("Enable5DGBCD",              &openphase::MicrostructureConfig::Enable5DGBCD)
+        .def_readwrite("EnableHerringInversion",    &openphase::MicrostructureConfig::EnableHerringInversion)
+        .def_readwrite("LowMemoryMode",             &openphase::MicrostructureConfig::LowMemoryMode)
+        .def_readwrite("ExportCSV",                 &openphase::MicrostructureConfig::ExportCSV)
+        .def_readwrite("ExportJSON",                &openphase::MicrostructureConfig::ExportJSON)
+        .def_readwrite("ExportVTK",                 &openphase::MicrostructureConfig::ExportVTK)
+        .def_readwrite("ExportPVD",                 &openphase::MicrostructureConfig::ExportPVD)
+        .def_readwrite("ExportXDMF",                &openphase::MicrostructureConfig::ExportXDMF)
+        .def_readwrite("ExportDREAM3D",             &openphase::MicrostructureConfig::ExportDREAM3D)
+        .def_readwrite("ExportEBSD_MTEX",           &openphase::MicrostructureConfig::ExportEBSD_MTEX)
+        .def_readwrite("ExportEBSD_ANG",            &openphase::MicrostructureConfig::ExportEBSD_ANG)
+        .def_readwrite("ExportEBSD_CTF",            &openphase::MicrostructureConfig::ExportEBSD_CTF)
+        .def_readwrite("ExportGraphML",             &openphase::MicrostructureConfig::ExportGraphML)
+        .def_readwrite("ExportSkeletonVTP",         &openphase::MicrostructureConfig::ExportSkeletonVTP)
+        .def_readwrite("CSLMaxSigma",               &openphase::MicrostructureConfig::CSLMaxSigma)
+        .def_readwrite("HCP_c_over_a",              &openphase::MicrostructureConfig::HCP_c_over_a)
+        .def_readwrite("SlipSystemMode",            &openphase::MicrostructureConfig::SlipSystemMode)
+        .def_readwrite("PhaseConductivities",       &openphase::MicrostructureConfig::PhaseConductivities)
+        .def_readwrite("PhaseBulkModuli",           &openphase::MicrostructureConfig::PhaseBulkModuli)
+        .def_readwrite("PhaseShearModuli",          &openphase::MicrostructureConfig::PhaseShearModuli)
+        .def_readwrite("TrackerCheckpointFile",     &openphase::MicrostructureConfig::TrackerCheckpointFile)
+        .def_readwrite("OutputSubDir",              &openphase::MicrostructureConfig::OutputSubDir);
+
+    py::class_<openphase::MicrostructureSnapshot>(m, "MicrostructureSnapshot")
+        .def_readonly("TimeStep",        &openphase::MicrostructureSnapshot::TimeStep)
+        .def_readonly("Time",            &openphase::MicrostructureSnapshot::Time)
+        .def_readonly("Morphology",      &openphase::MicrostructureSnapshot::Morphology)
+        .def_readonly("Topology",        &openphase::MicrostructureSnapshot::Topology)
+        .def_readonly("Crystallography", &openphase::MicrostructureSnapshot::Crystallography)
+        .def_readonly("InterfaceGeom",   &openphase::MicrostructureSnapshot::InterfaceGeom)
+        .def_readonly("SpatialStats",    &openphase::MicrostructureSnapshot::SpatialStats)
+        .def_readonly("Tracking",        &openphase::MicrostructureSnapshot::Tracking)
+        .def_readonly("Homogenization",  &openphase::MicrostructureSnapshot::Homogenization);
+
+    py::class_<openphase::MicrostructureAnalyzer>(m, "MicrostructureAnalyzer")
+        .def(py::init<>())
+        .def(py::init<openphase::Settings&, const std::string&>(),
+             py::arg("settings"), py::arg("input_file") = openphase::DefaultInputFileName)
+        .def("Initialize", &openphase::MicrostructureAnalyzer::Initialize,
+             py::arg("settings"), py::arg("suffix") = "")
+        .def("ReadInput", static_cast<void (openphase::MicrostructureAnalyzer::*)(const std::string)>(&openphase::MicrostructureAnalyzer::ReadInput))
+        .def("Analyze", [](openphase::MicrostructureAnalyzer& self,
+                           const openphase::PhaseField& Phi,
+                           const openphase::BoundaryConditions* BC,
+                           int tStep, double time,
+                           const openphase::Crystallography* CR) {
+            return self.Analyze(Phi, BC, tStep, time, CR);
+        }, py::arg("Phi"), py::arg("BC") = nullptr, py::arg("tStep") = 0, py::arg("time") = 0.0, py::arg("CR") = nullptr)
+        .def("PrintSummary", &openphase::MicrostructureAnalyzer::PrintSummary)
+        .def_readwrite("Config", &openphase::MicrostructureAnalyzer::Config)
+        .def_readonly("LastSnapshot", &openphase::MicrostructureAnalyzer::LastSnapshot);
+
+    py::class_<openphase::CrystallographyAnalyzer>(m, "CrystallographyAnalyzer")
+        .def_static("ComputeDisorientation", &openphase::CrystallographyAnalyzer::ComputeDisorientation,
+                    py::arg("qA"), py::arg("qB"), py::arg("sym") = openphase::LatticeSystems::Cubic)
+        .def_static("ClassifyCSLCubic", &openphase::CrystallographyAnalyzer::ClassifyCSLCubic,
+                    py::arg("qA"), py::arg("qB"), py::arg("maxSigma") = 49, py::arg("usePalumboAust") = false)
+        .def_static("ClassifyCSL", &openphase::CrystallographyAnalyzer::ClassifyCSL,
+                    py::arg("qA"), py::arg("qB"), py::arg("sym") = openphase::LatticeSystems::Cubic,
+                    py::arg("maxSigma") = 49, py::arg("usePalumboAust") = false, py::arg("cOverA") = 1.63299316)
+        .def_static("ComputeIPFColor", &openphase::CrystallographyAnalyzer::ComputeIPFColor,
+                    py::arg("q"), py::arg("sampleDir"), py::arg("sym") = openphase::LatticeSystems::Cubic)
+        .def_static("MackenzieCubicCDF", &openphase::CrystallographyAnalyzer::MackenzieCubicCDF)
+        .def_static("MackenzieCDF", &openphase::CrystallographyAnalyzer::MackenzieCDF,
+                    py::arg("angleDeg"), py::arg("sym") = openphase::LatticeSystems::Cubic)
+        .def_static("InvertHerringEnergies", &openphase::CrystallographyAnalyzer::InvertHerringEnergies);
+
+    py::class_<openphase::HomogenizationAnalyzer>(m, "HomogenizationAnalyzer")
+        .def_static("ComputeEffectiveConductivity", &openphase::HomogenizationAnalyzer::ComputeEffectiveConductivity,
+                    py::arg("Phase"), py::arg("phaseConductivities"), py::arg("maxIter") = 200, py::arg("tol") = 1.0e-5)
+        .def_static("ComputeEffectiveElasticity", &openphase::HomogenizationAnalyzer::ComputeEffectiveElasticity,
+                    py::arg("Phase"), py::arg("phaseBulkModuli"), py::arg("phaseShearModuli"),
+                    py::arg("maxIter") = 200, py::arg("tol") = 1.0e-5);
+
+    py::class_<openphase::MicrostructureAnalysis>(m, "MicrostructureAnalysis")
+        .def_static("WriteGrainsStatistics", &openphase::MicrostructureAnalysis::WriteGrainsStatistics)
+        .def_static("WriteEBSDDataQuaternions",
+                    static_cast<void (*)(const openphase::PhaseField&, const int, double)>(&openphase::MicrostructureAnalysis::WriteEBSDDataQuaternions),
+                    py::arg("Phase"), py::arg("tStep"), py::arg("scale") = 1.0)
+        .def_static("ComputeGrainsSurfaceArea", &openphase::MicrostructureAnalysis::ComputeGrainsSurfaceArea,
+                    py::arg("Phase"), py::arg("BC") = nullptr)
+        .def_static("GrainSizeDistribution",
+                    static_cast<openphase::MorphologySummary (*)(const openphase::PhaseField&, const openphase::BoundaryConditions*, const openphase::MicrostructureConfig&)>(&openphase::MicrostructureAnalysis::GrainSizeDistribution),
+                    py::arg("Phase"), py::arg("BC") = nullptr, py::arg("cfg") = openphase::MicrostructureConfig())
+        .def_static("GrainTopologyStatistics",
+                    static_cast<openphase::TopologySummary (*)(const openphase::PhaseField&, const openphase::BoundaryConditions*, const openphase::MicrostructureConfig&)>(&openphase::MicrostructureAnalysis::GrainTopologyStatistics),
+                    py::arg("Phase"), py::arg("BC") = nullptr, py::arg("cfg") = openphase::MicrostructureConfig());
 }
