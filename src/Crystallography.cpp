@@ -90,7 +90,7 @@ void Crystallography::ReadInput(string InputFileName)
         CrystalSymmetries[18].set( 1, 0, 0, 0, 0, 1, 0,-1, 0);
         CrystalSymmetries[19].set(-1, 0, 0, 0, 0, 1, 0, 1, 0);
         CrystalSymmetries[20].set( 0,-1, 0,-1, 0, 0, 0, 0,-1);
-        CrystalSymmetries[21].set( 0, 1, 0,-1, 0, 0, 0, 0,-1);
+        CrystalSymmetries[21].set( 0, 1, 0,-1, 0, 0, 0, 0, 1);
         CrystalSymmetries[22].set( 0, 1, 0, 1, 0, 0, 0, 0,-1);
         CrystalSymmetries[23].set( 0,-1, 0, 1, 0, 0, 0, 0, 1);
 
@@ -166,7 +166,7 @@ void Crystallography::ReadInput(string InputFileName)
         CrystalSymmetries[1].set(-0.5, a, 0,-a, -0.5, 0, 0, 0, 1);
         CrystalSymmetries[2].set(-0.5,-a, 0, a, -0.5, 0, 0, 0, 1);
         CrystalSymmetries[3].set( 0.5, a, 0, a, -0.5, 0, 0, 0,-1);
-        CrystalSymmetries[4].set(-1, 0, 0, 0, 1, 0, 0, 0, 1);
+        CrystalSymmetries[4].set(-1, 0, 0, 0, 1, 0, 0, 0,-1);
         CrystalSymmetries[5].set( 0.5,-a, 0,-a, -0.5, 0, 0, 0,-1);
 
         ConsoleOutput::WriteSimple("CrystalSymmetry::Trigonal");
@@ -186,7 +186,7 @@ void Crystallography::ReadInput(string InputFileName)
 
         CrystalSymmetries[0].set( 1, 0, 0, 0, 1, 0, 0, 0, 1);
         CrystalSymmetries[1].set(-1, 0, 0, 0, 1, 0, 0, 0,-1);
-        CrystalSymmetries[2].set( 1, 0, 0, 0,-1, 0, 0, 0, 1);
+        CrystalSymmetries[2].set( 1, 0, 0, 0,-1, 0, 0, 0,-1);
         CrystalSymmetries[3].set(-1, 0, 0, 0,-1, 0, 0, 0, 1);
 
         ConsoleOutput::WriteSimple("CrystalSymmetry::Orthorhombic");
@@ -270,7 +270,7 @@ void Crystallography::Initialize(Settings& locSettings, std::string ObjectNameSu
     SymmetriesCubic[18].set( 1, 0, 0, 0, 0, 1, 0,-1, 0);
     SymmetriesCubic[19].set(-1, 0, 0, 0, 0, 1, 0, 1, 0);
     SymmetriesCubic[20].set( 0,-1, 0,-1, 0, 0, 0, 0,-1);
-    SymmetriesCubic[21].set( 0, 1, 0,-1, 0, 0, 0, 0,-1);
+    SymmetriesCubic[21].set( 0, 1, 0,-1, 0, 0, 0, 0, 1);
     SymmetriesCubic[22].set( 0, 1, 0, 1, 0, 0, 0, 0,-1);
     SymmetriesCubic[23].set( 0,-1, 0, 1, 0, 0, 0, 0, 1);
 

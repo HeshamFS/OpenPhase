@@ -427,7 +427,7 @@ class GrainsProperties
     {
         size_t old_size = GrainsStorage.size();
         GrainsStorage.resize(size);
-        for(size_t idx = old_size - 1; idx < GrainsStorage.size(); idx++)
+        for(size_t idx = old_size; idx < GrainsStorage.size(); idx++)
         {
             GrainsStorage[idx].Clear();
         }
@@ -674,37 +674,38 @@ class GrainsProperties
     double NthStandardizedMomentOfGrainRadii(size_t pIndex, T N, int dim = 3) const
     {
         double sigma = StandardDeviationOfGrainRadii(pIndex,dim);
-        return NthCentralMomentOfGrainRadii(pIndex,N,dim)/std::pow(sigma,N);
+        if (sigma <= 0.0) return 0.0;
+        return NthCentralMomentOfOfGrainRadii(pIndex,N,dim)/std::pow(sigma,N);
     }
     double StandardDeviationOfGrainVolumes(size_t pIndex) const
     {
         return std::sqrt(VarianceOfGrainVolumes(pIndex));
     }
-    double StandardDeviationOfGrainRadii(size_t pIndex, bool dim = 3) const
+    double StandardDeviationOfGrainRadii(size_t pIndex, int dim = 3) const
     {
         return std::sqrt(VarianceOfGrainRadii(pIndex, dim));
     }
-    double MeanGrainDiameter(size_t pIndex, bool dim = 3) const
+    double MeanGrainDiameter(size_t pIndex, int dim = 3) const
     {
         return MeanGrainRadius(pIndex,dim)*2.0;
     }
-    double StandardDeviationOfGrainDiameters(size_t pIndex, bool dim = 3) const
+    double StandardDeviationOfGrainDiameters(size_t pIndex, int dim = 3) const
     {
         return StandardDeviationOfGrainRadii(pIndex,dim)*2.0;
     }
-    double SkewnessOfGrainDiameters(size_t pIndex, bool dim = 3) const
+    double SkewnessOfGrainDiameters(size_t pIndex, int dim = 3) const
     {
-        return SkewnessOfGrainRadii(pIndex,dim)*2.0;
+        return SkewnessOfGrainRadii(pIndex,dim);
     }
     template <typename T>
-    double NthCentralMomentOfGrainDiameters(size_t pIndex, T N, bool dim = 3) const
+    double NthCentralMomentOfGrainDiameters(size_t pIndex, T N, int dim = 3) const
     {
-        return NthCentralMomentOfOfGrainRadii(pIndex,N,dim)*2.0;
+        return NthCentralMomentOfOfGrainRadii(pIndex,N,dim)*std::pow(2.0, N);
     }
     template <typename T>
-    double NthStandardizedMomentOfGrainDiameters(size_t pIndex, T N, bool dim = 3) const
+    double NthStandardizedMomentOfGrainDiameters(size_t pIndex, T N, int dim = 3) const
     {
-        return NthStandardizedMomentOfGrainRadii(pIndex,N,dim)*2.0;
+        return NthStandardizedMomentOfGrainRadii(pIndex,N,dim);
     }
     size_t add_grain(const size_t PhaseIndex)
     {

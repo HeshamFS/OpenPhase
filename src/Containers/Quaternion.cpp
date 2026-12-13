@@ -92,13 +92,14 @@ void Quaternion::set(const double sIn, const dVector3 vIn)
 
 void Quaternion::set_entry(const int idx, const double val)
 {
+    assert(idx >= 0 && idx < 4 && "Access beyond storage range");
     if (idx == 0)
     {
         s = val;
     }
     else
     {
-        v[idx] = val;
+        v[idx - 1] = val;
     }
     set_rotation_matrix();
 }
@@ -210,8 +211,10 @@ Quaternion Quaternion::operator*(const Quaternion rhS) const
 
 Quaternion& Quaternion::operator*=(const Quaternion rhS)
 {
-    s = s*rhS.s - v*rhS.v;
-    v = v.cross(rhS.v) + rhS.v*s + v*rhS.s;
+    const double new_s = s*rhS.s - v*rhS.v;
+    const dVector3 new_v = v.cross(rhS.v) + rhS.v*s + v*rhS.s;
+    s = new_s;
+    v = new_v;
     normalize();
     set_rotation_matrix();
     return *this;

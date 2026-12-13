@@ -3528,7 +3528,8 @@ pair<NodeA<double>, NodeA<double>> PhaseField::PrincipalCurvatures(const int i,
         for (auto it = locNormals.cbegin(); it < locNormals.cend(); ++it)
         {
             double phi   = atan2(it->value[1],it->value[0]);
-            double theta = acos(it->value[2]);
+            double nz_clamped = std::max(-1.0, std::min(1.0, it->value[2]));
+            double theta = acos(nz_clamped);
 
             // Calculate basis vectors of tangent space
             dVector3 e_n;
@@ -3577,8 +3578,8 @@ pair<NodeA<double>, NodeA<double>> PhaseField::PrincipalCurvatures(const int i,
 
             // Calculate eigenvalues of local Weingarten map
             const double part1 = real((W[0][0] + W[1][1])/2.0);
-            const double W2    = real((W[0][0] - W[1][1]) * (W[0][0] - W[1][1]));
-            const double part2 = real(0.5 * sqrt(W2) + 4.0*W[0][1] * W[1][0]);
+            const complex<double> disc = (W[0][0] - W[1][1]) * (W[0][0] - W[1][1]) + 4.0*W[0][1] * W[1][0];
+            const double part2 = real(0.5 * sqrt(disc));
 
             const double locKappa1 = real(part1 - part2);
             const double locKappa2 = real(part1 + part2);

@@ -536,9 +536,9 @@ EulerAngles& EulerAngles::operator-=(const EulerAngles& rhs)
 {
     assert(Convention == rhs.Convention && "Euler angle conventions do not coincide!");
 
-    Q[0] += rhs.Q[0];
-    Q[1] += rhs.Q[1];
-    Q[2] += rhs.Q[2];
+    Q[0] -= rhs.Q[0];
+    Q[1] -= rhs.Q[1];
+    Q[2] -= rhs.Q[2];
 
     SinQ[0] = sin(Q[0]);
     SinQ[1] = sin(Q[1]);
