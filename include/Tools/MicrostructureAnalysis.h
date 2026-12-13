@@ -31,17 +31,19 @@
 #include "VTK.h"
 #include "Crystallography.h"
 #include "Orientations.h"
-
+#include "Tools/Microstructure/MicrostructureAnalyzer.h"
 
 namespace openphase
 {
 class PhaseField;
 class SymmetryVariants;
 class Crystallography;
+class BoundaryConditions;
 
 class OP_EXPORTS MicrostructureAnalysis
 {
  public:
+    // --- Legacy Backward-Compatible API (bug-fixed & MPI/OpenMP-safe) ---
     static void WriteEBSDDataQuaternions(const PhaseField& Phase, const int tStep, double scale = 1.0);
     static void WriteEBSDDataQuaternionsSlice(const PhaseField& Phase, const int tStep, const char Axis, const int Position, double scale = 1.0);
 
@@ -65,11 +67,30 @@ class OP_EXPORTS MicrostructureAnalysis
     static double GrainBoundaryStatistics(PhaseField& Phase, std::vector<dVector3> Facets, double DegreeTolerance);
     static void WriteGrainsStatistics(const PhaseField& Phase, const int tStep);
 
+    // Previously unimplemented legacy declarations (kept callable + upgraded overloads below)
     static void GrainSizeDistribution();
     static void GrainTopologyStatistics();
-    static void GrainsSurfaceArea(const PhaseField& Phase);                     ///< Calculates approximate grains surface area.
+    static void GrainsSurfaceArea(const PhaseField& Phase);                     ///< Calculates and writes approximate grains surface area.
 
     static dVector3 FindValuePosition(const PhaseField& Phi, size_t index, double value, dVector3 start_position, dVector3 direction, double tolerance = 1.0e-4);
+
+    // --- Upgraded Direct Facade API into the Full Analysis Suite ---
+    static std::vector<double> ComputeGrainsSurfaceArea(const PhaseField& Phase, const BoundaryConditions* BC = nullptr);
+    static MorphologySummary   GrainSizeDistribution(const PhaseField& Phase, const BoundaryConditions* BC = nullptr, const MicrostructureConfig& cfg = MicrostructureConfig());
+    static TopologySummary     GrainTopologyStatistics(const PhaseField& Phase, const BoundaryConditions* BC = nullptr, const MicrostructureConfig& cfg = MicrostructureConfig());
+
+    static MicrostructureSnapshot AnalyzeFull(const PhaseField& Phase,
+                                              const BoundaryConditions* BC = nullptr,
+                                              int tStep = 0,
+                                              double time = 0.0,
+                                              const Crystallography* CR = nullptr,
+                                              const SymmetryVariants* SV = nullptr,
+                                              const Orientations* OR = nullptr,
+                                              const Composition* Cx = nullptr,
+                                              const ElasticProperties* EP = nullptr,
+                                              const Temperature* Tx = nullptr,
+                                              const MassDensity* MD = nullptr,
+                                              const MicrostructureConfig& cfg = MicrostructureConfig());
 };
 
 }
