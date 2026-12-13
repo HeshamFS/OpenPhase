@@ -1,0 +1,78 @@
+Standard OpenPhase Input File
+!!!All values in MKS (or properly scaled) units please!!!
+
+@RunTimeControl
+
+$SimTtl         Simulation Title                        : Microstructure Analysis Suite v2 Showcase
+$nSteps         Number of Time Steps                    : 400
+$FTime          Output to Disk every (tSteps)           : 100
+$STime          Output to Screen every (tSteps)         : 100
+$LUnits         Units of Length                         : m
+$TUnits         Units of Time                           : s
+$MUnits         Units of Mass                           : kg
+$EUnits         Units of Energy                         : J
+$dt             Initial Time Step                       : 2.0e-6
+$nOMP           Number of OpenMP Threads                : 4
+$Restrt         Restart switch (Yes/No)                 : No
+$tStart         Restart at time step                    : 0
+$tRstrt         Restart output every (tSteps)           : 10000
+
+@GridParameters
+
+$Nx             System Size in X Direction              : 64
+$Ny             System Size in Y Direction              : 64
+$Nz             System Size in Z Direction              : 0
+$dx             Grid Spacing                            : 1.0e-6
+$IWidth         Interface Width (in grid points)        : 4.5
+
+@Settings
+
+$Comp_0         Chemical Component 0                    : AL
+$Comp_1         Chemical Component 1                    : CU
+$Phase_0        Name of Phase 0                         : SOLID
+
+@BoundaryConditions
+
+$BC0X           X axis beginning boundary condition     : Periodic
+$BCNX           X axis far end boundary condition       : Periodic
+$BC0Y           Y axis beginning boundary condition     : Periodic
+$BCNY           Y axis far end boundary condition       : Periodic
+$BC0Z           Z axis beginning boundary condition     : Periodic
+$BCNZ           Z axis far end boundary condition       : Periodic
+
+@InterfaceProperties
+
+$EnergyModel_0_0  Interface energy model                : Iso
+$Sigma_0_0        Interface energy                      : 0.24
+$MobilityModel_0_0 Interface mobility model             : Iso
+$Mu_0_0           Interface mobility                    : 4.0e-8
+
+@Crystallography
+
+$CrystalSymmetry Crystal Symmetry                       : Cubic
+
+@Composition
+
+$C0_0_AL        Initial Al mole fraction                : 0.96
+$C0_0_CU        Initial Cu mole fraction                : 0.04
+
+@MicrostructureAnalyzer
+
+$EnableMorphology          Enable morphology            : Yes
+$EnableTopology            Enable topology              : Yes
+$EnableCrystallography     Enable crystallography       : Yes
+$EnableInterfaceGeom       Enable interface geometry    : Yes
+$EnableSpatialStats        Enable spatial statistics    : Yes
+$EnableTracking            Enable temporal tracking     : Yes
+$EnableCoupledFields       Enable coupled fields        : Yes
+$Enable5DGBCD              Enable 5D GBCD               : Yes
+$EnableHerringInversion    Enable Herring inversion     : Yes
+$ExportCSV                 Export CSV tables            : Yes
+$ExportJSON                Export JSON reports          : Yes
+$ExportVTK                 Export multi-field VTK       : Yes
+$ExportPVD                 Export ParaView PVD series   : Yes
+$ExportXDMF                Export XDMF 3.0 datasets     : Yes
+$ExportDREAM3D             Export DREAM.3D bundles      : Yes
+$ExportEBSD_ANG            Export TSL .ang EBSD         : Yes
+$ExportGraphML             Export GraphML network       : Yes
+$OutputSubDir              Output subdirectory          : MicrostructureAnalysis/

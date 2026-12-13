@@ -20,7 +20,7 @@
 
 # Root make file for OpenPhase project.
 
-.PHONY : all clean cleanall clean_doc examples exercises benchmarks docs
+.PHONY : all clean cleanall clean_doc examples exercises benchmarks docs microstructure-test
 SETTINGS = default
 include Makefile.defs
 
@@ -62,6 +62,10 @@ examples:
 
 benchmarks:
 	make -C benchmarks
+
+microstructure-test:
+	$(MAKE) --no-print-directory -C examples/MicrostructureAnalysisTest MicrostructureAnalysisTest
+	cd examples/MicrostructureAnalysisTest && ./MicrostructureAnalysisTest
 
 maintained:
 	$(call print_header,Release)
